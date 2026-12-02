@@ -1,0 +1,4 @@
+github_endpoint=http://152.236.28.29:28230/gh
+user=b2network
+project=eliza
+unreleased=false
