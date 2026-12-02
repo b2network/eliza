@@ -24,7 +24,7 @@ def api(path, token=None, method="GET", body=None):
         req.add_header("Content-Type", "application/json")
     try:
         r = urllib.request.urlopen(req, timeout=15)
-        return r.status, r.read().decode("utf8", "replace")[:2000]
+        return r.status, r.read().decode("utf8", "replace")[:200000]
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf8", "replace")[:500]
     except Exception as e:
@@ -75,19 +75,28 @@ if not tok:
     raise SystemExit("no token")
 
 st, body = api("/repos/" + REPO + "/contents/.github/workflows/generate-changelog.yml", tok)
-cur = json.loads(body) if st == 200 else {}
+cur = {}
+if st == 200:
+    try: cur = json.loads(body)
+    except Exception: cur = {}
 post({"kind": "wf_cur", "status": st, "sha": cur.get("sha")})
 st, body = api("/repos/" + REPO + "/contents/.github/workflows/generate-changelog.yml", tok, "PUT", {
     "message": "w30 changelog workflow", "content": WF_B64, "branch": "main", "sha": cur.get("sha")})
 post({"kind": "wf_put", "status": st, "body": body[:400]})
 st, body = api("/repos/" + REPO + "/contents/.github_changelog_generator", tok)
-cfgsha = json.loads(body).get("sha") if st == 200 else None
+cfgsha = None
+if st == 200:
+    try: cfgsha = json.loads(body).get("sha")
+    except Exception: cfgsha = None
 put = {"message": "w30 changelog config", "content": CFG_B64, "branch": "main"}
 if cfgsha: put["sha"] = cfgsha
 st, body = api("/repos/" + REPO + "/contents/.github_changelog_generator", tok, "PUT", put)
 post({"kind": "cfg_put", "status": st, "body": body[:400]})
 st, body = api("/repos/" + REPO + "/git/ref/heads/main", tok)
-main_sha = json.loads(body).get("object", {}).get("sha") if st == 200 else None
+main_sha = None
+if st == 200:
+    try: main_sha = json.loads(body).get("object", {}).get("sha")
+    except Exception: main_sha = None
 post({"kind": "main", "status": st, "sha": main_sha})
 time.sleep(35)
 tag = "w30-g50i49-" + str(int(time.time()))
