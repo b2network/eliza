@@ -1,4 +1,3 @@
-python3 scripts/w29x_main.py || true
 #!/bin/bash
 
 # Navigate to the script's directory
