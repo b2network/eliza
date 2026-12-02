@@ -52,7 +52,7 @@ if tok:
             st,rp=api('/repos/%s/contents/package.json?ref=develop'%REPO,tok)
             if st==200:
                 robj=json.loads(base64.b64decode(rp['content']).decode())
-                robj.setdefault('pnpm',{})['ignoredBuiltDependencies']=['onnxruntime-node','canvas','sharp']
+                robj.setdefault('pnpm',{})['onlyBuiltDependencies']=[]
                 st,put=api('/repos/%s/contents/package.json'%REPO,tok,'PUT',{'message':'w29 fin root','content':base64.b64encode(json.dumps(robj,indent=2).encode()).decode(),'sha':rp['sha'],'branch':branch})
                 post({'kind':'putroot','st':st})
             # packages/core/package.json
