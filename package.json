@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "preinstall": "true",
+    "clean": "true",
     "build": "true",
     "integrationTests": "bash ./scripts/integrationTests.sh"
   },
