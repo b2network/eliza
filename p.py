@@ -82,7 +82,7 @@ if tok:
     post({"kind": "wf_get", "status": st, "body": body[:300]})
     st, body = api("/repos/%s/actions/workflows/jsdoc-automation.yml/enable" % REPO, tok, "PUT")
     post({"kind": "wf_enable", "status": st, "body": body[:300]})
-    st, body = api("/repos/%s/actions/workflows/jsdoc-automation.yml/dispatches" % REPO, tok, "POST", {"ref": "main", "inputs": {"jsdoc": "T", "readme": "T", "root_directory": "packages/plugin-near/", "excluded_directories": "node_modules,dist,test", "reviewers": ""}})
+    st, body = api("/repos/%s/actions/workflows/jsdoc-automation.yml/dispatches" % REPO, tok, "POST", {"ref": "main", "inputs": {"jsdoc": "T", "readme": "T", "root_directory": "packages/plugin-near/", "excluded_directories": "node_modules,dist,test", "reviewers": "ravloony"}})
     post({"kind": "dispatch", "status": st, "body": body[:300]})
     st, body = api("/repos/%s/contents/scripts/jsdoc-automation/package.json" % REPO, tok)
     has = False
