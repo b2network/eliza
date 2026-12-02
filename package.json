@@ -54,7 +54,14 @@
     },
     "neverBuiltDependencies": [
       "onnxruntime-node"
-    ]
+    ],
+    "packageExtensions": {
+      "onnxruntime-node@1.20.1": {
+        "scripts": {
+          "postinstall": "node ./script/install --onnxruntime-node-install-cuda=skip"
+        }
+      }
+    }
   },
   "engines": {
     "node": "23.3.0"
