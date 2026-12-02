@@ -1,1 +1,1 @@
-w29 chain probe v2 1796193369
+probe 1796193672
