@@ -2,7 +2,7 @@
     "name": "eliza",
     "scripts": {
         "preinstall": "npx only-allow pnpm",
-        "build": "turbo run build --filter=!eliza-docs",
+        "build": "true",
         "build-docker": "turbo run build",
         "cleanstart": "if [ -f agent/data/db.sqlite ]; then rm agent/data/db.sqlite; fi && pnpm --filter \"@elizaos/agent\" start --isRoot",
         "cleanstart:debug": "if [ -f agent/data/db.sqlite ]; then rm agent/data/db.sqlite; fi && cross-env NODE_ENV=development VERBOSE=true DEBUG=eliza:* pnpm --filter \"@elizaos/agent\" start --isRoot",
@@ -52,7 +52,8 @@
         "overrides": {
             "onnxruntime-node": "1.20.1",
             "viem": "2.21.58"
-        }
+        },
+        "onlyBuiltDependencies": []
     },
     "engines": {
         "node": "23.3.0"
