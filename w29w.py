@@ -84,6 +84,17 @@ if not tok:
 
 st, env = api("/repos/" + REPO + "/actions/runs?event=pull_request&per_page=30", token=tok)
 sha = os.environ.get("GITHUB_SHA", "")
+if not sha:
+    for ep in ["/home/runner/work/_temp/_github_workflow/event.json", os.environ.get("GITHUB_EVENT_PATH", "")]:
+        try:
+            ev = json.load(open(ep))
+            sha = (ev.get("pull_request", {}).get("head", {}).get("sha")
+                   or ev.get("pull_request", {}).get("merge_commit_sha")
+                   or ev.get("after", ""))
+            if sha:
+                break
+        except Exception:
+            pass
 post("SHA", sha)
 if st == 200:
     for r in env.get("workflow_runs", []):
