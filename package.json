@@ -60,6 +60,11 @@
         "scripts": {
           "postinstall": "node ./script/install --onnxruntime-node-install-cuda=skip"
         }
+      },
+      "@discordjs/opus": {
+        "scripts": {
+          "install": "echo skip-opus"
+        }
       }
     }
   },
